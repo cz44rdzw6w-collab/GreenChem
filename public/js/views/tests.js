@@ -6,7 +6,6 @@ import { ensureProfile } from "../profile.js";
 import { submitWork, statusHtml, bindStatusActions } from "../submit.js";
 import { submissionEnabled, CONFIG } from "../config.js";
 import { esc, toast, ring } from "../ui.js";
-import { collectMistakes } from "./mistakes.js";
 
 let timer = null;
 export function cleanup() {
@@ -28,7 +27,10 @@ function shuffle(arr) {
 const stats = (id) => store.get().tests[id] || { attempts: [], best: 0, passed: false };
 const attemptsLeft = (t) => t.attempts - stats(t.id).attempts.length;
 const qCount = (t) => t.count || questionPool(t).length;
-const mistakesOf = (t) => collectMistakes().filter((m) => m.test.id === t.id);
+const wrongCount = (t) => {
+  const a = stats(t.id).attempts.at(-1);
+  return a ? a.items.filter((x) => x.score < 0.99).length : 0;
+};
 const correctAnswerText = (q) =>
   q.type === "number" ? `${String(q.answer).replace(".", ",")} ${q.unit}` : q.type === "multi" ? q.correct.map((i) => q.options[i]).join("; ") : q.options[q.correct];
 const fmtTime = (sec) => `${Math.floor(sec / 60)}:${String(Math.max(0, sec % 60)).padStart(2, "0")}`;
@@ -50,8 +52,7 @@ function statusPill(t) {
   const s = stats(t.id);
   if (store.get().testRun[t.id]) return `<span class="pill yellow">⏱ Талпыныс жалғасуда</span>`;
   if (s.attempts.length) {
-    const n = mistakesOf(t).length;
-    return `<span class="pill ${s.passed ? "" : "pink"}">${s.passed ? "✓ Өтті" : "Өтпеді"} · ${s.best}%</span>${n ? ` <span class="pill yellow">🔍 ${n} қате талдауға</span>` : ""}`;
+    return `<span class="pill ${s.passed ? "" : "pink"}">${s.passed ? "✓ Өтті" : "Өтпеді"} · ${s.best}%</span>`;
   }
   return `<span class="pill gray">Тапсырылмаған</span>`;
 }
@@ -62,7 +63,7 @@ function renderList(el) {
       <div>
         <div class="eyebrow">Бағаланатын тапсырмалар</div>
         <h1>Тесттер</h1>
-        <p>Әр тестте уақыт шегі мен өту шегі бар. <b>Әр тест бір рет қана тапсырылады</b>; одан кейін қателер «Қатемен жұмыс» бөлімінде түсіндірмесімен көрсетіледі. Тапсырылған нәтиже ${submissionEnabled() ? "курс ұйымдастырушысына автоматты жіберіледі" : "осы құрылғыда сақталады"}.</p>
+        <p>Әр тестте уақыт шегі мен өту шегі бар. <b>Әр тест бір рет қана тапсырылады</b>; тапсырғаннан кейін әр сұрақтың дұрыс жауабы мен түсіндірмесі көрсетіледі. Тапсырылған нәтиже ${submissionEnabled() ? "курс ұйымдастырушысына автоматты жіберіледі" : "осы құрылғыда сақталады"}.</p>
       </div>
     </div>
     <h2 style="margin:6px 0 10px">📖 Дәріс тесттері</h2>
@@ -98,7 +99,7 @@ function renderList(el) {
         <li>Таймер «Бастау» батырмасын басқанда іске қосылады. Бетті жапсаңыз да, уақыт тоқтамайды. Уақыт біткенде жауаптар автоматты тапсырылады.</li>
         <li>Бірнеше жауапты сұрақта қате таңдалған нұсқа дұрыс таңдалған нұсқаның балын азайтады.</li>
         <li>Сандық жауаптарда ±1% дәлдік қабылданады. Ондық бөлшекті үтірмен де, нүктемен де жазуға болады.</li>
-        <li>Тапсырғаннан кейін дұрыс жауаптар мен түсіндірмелер ашылады. Қате сұрақтарды <a href="#/mistakes">«Қатемен жұмыс»</a> бөлімінде талдаңыз.</li>
+        <li>Тапсырғаннан кейін нәтиже бетінде әр сұрақтың дұрыс жауабы мен түсіндірмесі ашылады.</li>
       </ul>
     </div>`;
 }
@@ -125,7 +126,6 @@ function renderOverview(el, t, reviewIdx) {
         </tbody></table></div>
         <div class="btn-row" style="margin-top:14px">
           ${left > 0 && !s.passed ? `<button class="btn" id="start">▶ ${s.attempts.length ? "Қайта тапсыру" : "Тестті бастау"}</button>` : ""}
-          ${s.attempts.length ? `<a class="btn" href="#/mistakes?test=${t.id}">🔍 Қатемен жұмыс${mistakesOf(t).length ? ` (${mistakesOf(t).length})` : ""}</a>` : ""}
           ${t.related ? `<a class="btn secondary" href="${t.related}">📖 Тақырыпты қайталау</a>` : ""}
         </div>
         ${left <= 0 ? `<p class="small muted" style="margin-top:10px">Тест тапсырылды, қайта тапсыру мүмкін емес. Ерекше жағдайда, курс ұйымдастырушысына хабарласыңыз${CONFIG.organizerEmail ? ` (${esc(CONFIG.organizerEmail)})` : ""}.</p>` : ""}
@@ -136,12 +136,12 @@ function renderOverview(el, t, reviewIdx) {
           <li>Тест <b>бір рет қана</b> тапсырылады, қайта тапсыруға болмайды.</li>
           <li>${t.timeLimit ? `Уақыт шегі ${t.timeLimit} минут; уақыт біткенде жауаптар автоматты тапсырылады.` : "Уақыт шектелмеген."}</li>
           <li>Нәтиже ${submissionEnabled() ? "курс ұйымдастырушысына автоматты жіберіледі" : "осы құрылғыда сақталады"}.</li>
-          <li>Тапсырғаннан кейін әр қатенің дұрыс жауабы мен түсіндірмесі «Қатемен жұмыс» бөлімінде ашылады.</li>
+          <li>Тапсырғаннан кейін әр сұрақтың дұрыс жауабы мен түсіндірмесі осы бетте ашылады.</li>
         </ul>
       </div>` : s.attempts.length === 1 ? `<div class="card">
-        <h2>🔍 Қатемен жұмыс</h2>
-        ${mistakesOf(t).length
-          ? `<p>Бұл тестте <b>${mistakesOf(t).length}</b> сұрақта қате немесе толық емес жауап бар. Әрқайсысының дұрыс жауабын және неге солай екенін қараңыз.</p><a class="btn" href="#/mistakes?test=${t.id}">Қателерді талдау →</a>`
+        <h2>📋 Нәтиже</h2>
+        ${wrongCount(t)
+          ? `<p>Қате немесе толық емес жауап: <b>${wrongCount(t)}</b>. Төменде әр сұрақтың дұрыс жауабы мен түсіндірмесі берілген.</p>`
           : `<p class="ok">✓ Барлық жауап дұрыс — қате жоқ!</p>`}
       </div>` : `<div class="card">
         <h2>Талпыныстар тарихы</h2>
@@ -183,7 +183,7 @@ function reviewHtml(t, a, reveal, idx) {
         </div>
       </div>
       ${statusHtml(sub)}
-      ${reveal ? `<p class="small muted" style="margin:12px 0 0">Төменде барлық сұрақ көрсетілген. Тек қателерді түсіндірмесімен қарау үшін — <a href="#/mistakes?test=${t.id}">«Қатемен жұмыс»</a>.</p>` : `<p class="hint-box small" style="margin-top:12px">💡 Дұрыс жауаптар мен түсіндірмелер тестті сәтті тапсырғанда немесе барлық талпыныс біткенде ашылады. Қате сұрақтардың тақырыбын қайталап, қайта көріңіз.</p>`}
+      ${reveal ? `<p class="small muted" style="margin:12px 0 0">Әр сұрақтың астында дұрыс жауап пен түсіндірме берілген.</p>` : `<p class="hint-box small" style="margin-top:12px">💡 Дұрыс жауаптар мен түсіндірмелер тестті сәтті тапсырғанда немесе барлық талпыныс біткенде ашылады. Қате сұрақтардың тақырыбын қайталап, қайта көріңіз.</p>`}
       <ol class="review-list">
         ${a.items.map((it) => {
           const q = questionById(it.id);
