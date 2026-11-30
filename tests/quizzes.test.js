@@ -38,3 +38,18 @@ test("сандық жауаптар химиялық есептеуге сәйк
   const ferm = ((2 * molarMass("C2H5OH")) / molarMass("C6H12O6")) * 100;
   assert.ok(Math.abs(ferm - 51.14) < 0.05);
 });
+
+test("дәріс тесттері: әр дәріске бір тест, сандық жауаптар дұрыс", async () => {
+  const { COURSE_LECTURES } = await import("../public/js/data/course-lectures.js");
+  for (const l of COURSE_LECTURES) {
+    const t = TESTS.find((x) => x.lecture === l.id);
+    assert.ok(t, `${l.id}: тест жоқ`);
+    assert.equal(t.questions.length, 8, t.id);
+  }
+  const ae = (p, r) => (p / r) * 100;
+  const near = (a, b, tol) => Math.abs(a - b) / b <= tol;
+  const q = (id) => TESTS.flatMap((t) => t.questions).find((x) => x.id === id);
+  assert.ok(near(ae(molarMass("C2H4"), molarMass("C2H5OH")), q("l2q2").answer, q("l2q2").tol));
+  assert.ok(near(ae(4 * molarMass("H2"), molarMass("CH4") + 2 * molarMass("H2O")), q("l6q1").answer, q("l6q1").tol));
+  assert.ok(near(ae(3 * molarMass("C19H36O2"), molarMass("C57H104O6") + 3 * molarMass("CH3OH")), q("l12q1").answer, q("l12q1").tol));
+});

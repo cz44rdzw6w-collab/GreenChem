@@ -65,8 +65,19 @@ function renderList(el) {
         <p>Әр тестте уақыт шегі мен өту шегі бар. <b>Әр тест бір рет қана тапсырылады</b>; одан кейін қателер «Қатемен жұмыс» бөлімінде түсіндірмесімен көрсетіледі. Тапсырылған нәтиже ${submissionEnabled() ? "курс ұйымдастырушысына автоматты жіберіледі" : "осы құрылғыда сақталады"}.</p>
       </div>
     </div>
+    <h2 style="margin:6px 0 10px">📖 Дәріс тесттері</h2>
+    <p class="small muted" style="margin:-4px 0 12px">Әр дәрістен кейін: 8 сұрақ, 10 минут, өту шегі 70%. Алдымен дәрісті оқып шығыңыз.</p>
+    <div class="lt-list">
+      ${TESTS.filter((t) => t.lecture).map((t) => `
+        <a class="lt-item" href="#/tests/${t.id}">
+          <span class="lt-n">${t.lecture.slice(1)}</span>
+          <span class="lt-body"><strong>${esc(t.title.replace(/^\d+-дәріс тесті\. /, ""))}</strong><span class="small muted">❓ ${qCount(t)} · ⏱ ${t.timeLimit} мин · 🎯 ${t.passPercent}%</span></span>
+          <span class="lt-state">${statusPill(t)}</span>
+        </a>`).join("")}
+    </div>
+    <h2 style="margin:26px 0 10px">📝 Модуль тесттері және қорытынды емтихан</h2>
     <div class="grid grid-2">
-      ${TESTS.map((t) => `
+      ${TESTS.filter((t) => !t.lecture).map((t) => `
         <a class="card case-card" href="#/tests/${t.id}">
           <div class="stage"><span class="m-ico ${t.final ? "bg-pink" : "bg-green"}">${t.final ? "🎓" : "📝"}</span><div><div class="kicker" style="margin:0">${esc(t.module)}</div><strong>${esc(t.title)}</strong></div></div>
           <p class="muted small" style="margin:0">${esc(t.description)}</p>

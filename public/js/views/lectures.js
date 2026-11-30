@@ -60,6 +60,7 @@ function renderCourseLecture(el, l) {
     <div id="lecBody"><div class="card muted">Жүктелуде…</div></div>
     <div class="card cta no-print"><div><h2 style="margin:0">Дәріс оқылды ма?</h2><p class="muted" style="margin:4px 0 0">Белгілесеңіз, «Дәріс курсы» прогресіне есептеледі. Сұрағыңыз қалса, AI-кеңесшіге жазыңыз.</p></div>
       <span class="btn-row"><a class="btn secondary" href="#/assistant">🤖 AI-кеңесші</a><button class="btn yellow" id="lecDone"></button></span></div>
+    ${lectureTestCta(l)}
   </div>`;
   el.querySelector("#lecPrint").addEventListener("click", () => window.print());
   const btn = el.querySelector("#lecDone");
@@ -196,6 +197,16 @@ const booksHtml = () => `
         </details>
       </div>`).join("")}
   </section>`;
+
+function lectureTestCta(l) {
+  const id = `lt${l.n}`;
+  const r = store.get().tests?.[id];
+  const done = r?.attempts?.length;
+  return `<div class="card cta no-print"><div><h2 style="margin:0">📝 ${l.n}-дәріс тесті</h2><p class="muted" style="margin:4px 0 0">${done
+    ? `Тапсырылды: <strong class="${r.passed ? "ok" : "bad"}">${r.best}%</strong>. Қателеріңізді «Қатемен жұмыс» бөлімінде талдаңыз.`
+    : "8 сұрақ · 10 минут · өту шегі 70% · бір рет қана тапсырылады."}</p></div>
+    <span class="btn-row">${done ? `<a class="btn secondary" href="#/mistakes?test=${id}">🔍 Қатемен жұмыс</a>` : ""}<a class="btn" href="#/tests/${id}">${done ? "Нәтижені көру" : "Тестті бастау →"}</a></span></div>`;
+}
 
 export function render(el, params = []) {
   const cl = courseLectureById(params[0]);
