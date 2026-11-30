@@ -37,6 +37,14 @@ function doPost(e) {
     }
 
     const s = data.student;
+    // Тест бір рет қана тапсырылады: сол студент сол тестті бұрын тапсырған болса, белгі қоямыз.
+    let repeat = 0;
+    if (data.kind === "test" && sheet.getLastRow() > 1) {
+      const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 5).getValues();
+      const key = (v) => String(v || "").trim().toLowerCase();
+      repeat = rows.filter((r) => r[1] === "Тест" && key(r[2]) === key(data.title) && key(r[3]) === key(s.name) && key(r[4]) === key(s.group)).length;
+    }
+    const attemptCell = String(data.attempt || "") + (repeat ? ` ⚠ ҚАЙТАЛАП ТАПСЫРҒАН (${repeat + 1}-рет)` : "");
     sheet.appendRow([
       new Date(data.submittedAt || Date.now()),
       ({ test: "Тест", case: "Кейс", project: "Жобалық кейс", industry: "ҚР өндірісі" })[data.kind] || String(data.kind || ""),
@@ -47,14 +55,15 @@ function doPost(e) {
       Number(data.percent) || 0,
       safe_(data.score || ""),
       data.passed === undefined ? "" : data.passed ? "Иә" : "Жоқ",
-      safe_(data.attempt || ""),
+      safe_(attemptCell),
       data.durationSec ? Math.round(data.durationSec / 6) / 10 : "",
       safe_(String(data.summary || "").slice(0, 45000)),
       String(data.id),
     ]);
 
     if (SEND_EMAIL) {
-      const subject = `GreenChemAI: ${data.title} — ${s.name || "студент"} (${data.percent}%)`;
+      const subject = `${repeat ? "⚠ ҚАЙТАЛАНҒАН · " : ""}GreenChemAI: ${data.title} — ${s.name || "студент"} (${data.percent}%)`;
+      data.attempt = attemptCell;
       const options = { name: "GreenChemAI", htmlBody: emailHtml_(data) };
       if (isEmail_(s.email)) options.replyTo = s.email;
       MailApp.sendEmail(ORGANIZER_EMAIL, subject, String(data.summary || ""), options);
@@ -90,8 +99,12 @@ function emailHtml_(d) {
   const s = d.student || {};
   const row = (k, v) => `<tr><td style="padding:4px 10px;color:#4a5a51">${esc_(k)}</td><td style="padding:4px 10px"><b>${esc_(v)}</b></td></tr>`;
   const crit = (d.criteria || []).map((c) => `<li>${esc_(c.name)}: <b>${esc_(c.percent)}%</b></li>`).join("");
+  const wrong = d.details.filter((x) => !/✓/.test(String(x.result || ""))).length;
   const items = d.details.map((x) =>
-    `<li style="margin-bottom:8px">${esc_(x.question)}<br><span style="color:#4a5a51">Жауап:</span> ${esc_(x.answer || "—")}<br><span style="color:#2f7d4f">${esc_(x.result)}</span></li>`
+    `<li style="margin-bottom:10px">${esc_(x.question)}<br><span style="color:#4a5a51">Жауап:</span> ${esc_(x.answer || "—")}<br>` +
+    `<span style="color:${/✓/.test(x.result) ? "#2f7d4f" : "#b03a57"}">${esc_(x.result)}</span>` +
+    (x.correct ? `<br><span style="color:#4a5a51">Дұрыс жауап:</span> <b>${esc_(x.correct)}</b>` : "") +
+    (x.explain ? `<br><span style="color:#4a5a51;font-size:13px">Неге: ${esc_(x.explain)}</span>` : "") + `</li>`
   ).join("");
   return `<div style="font-family:Arial,sans-serif;color:#1f2a24;max-width:680px">
     <h2 style="color:#2f7d4f;margin:0 0 8px">${esc_(d.title)}</h2>
@@ -103,6 +116,7 @@ function emailHtml_(d) {
       ${row("Уақыты", new Date(d.submittedAt).toLocaleString("ru-RU"))}
     </table>
     ${crit ? `<h3>Критерийлер</h3><ul>${crit}</ul>` : ""}
+    ${d.kind === "test" ? `<p style="margin:10px 0 0">Қате немесе толық емес жауап: <b>${wrong}</b> / ${d.details.length}</p>` : ""}
     <h3>Жауаптар</h3><ol>${items}</ol>
   </div>`;
 }

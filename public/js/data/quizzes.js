@@ -4,7 +4,7 @@
 //   multi  — бірнеше дұрыс жауап: options[], correct[] (индекстер)
 //   number — сандық жауап: answer, tol (салыстырмалы, мысалы 0.01 = ±1%), unit
 // Әр сұрақта explain — тест аяқталғаннан кейін көрсетілетін түсіндірме.
-// Тест параметрлері: passPercent — өту шегі, attempts — талпыныс саны,
+// Тест параметрлері: passPercent — өту шегі, attempts — талпыныс саны (курста әр тест бір рет тапсырылады),
 //   timeLimit — минут (null = шектеусіз), count — әр талпыныста таңдалатын сұрақ саны,
 //   pools — қорытынды емтихан үшін сұрақтар алынатын тесттер.
 
@@ -16,7 +16,7 @@ export const TESTS = [
     description: "Жасыл химияның анықтамасы, тарихы және Анастас пен Уорнердің 12 қағидасы.",
     related: "#/principles",
     passPercent: 80,
-    attempts: 3,
+    attempts: 1,
     timeLimit: 15,
     questions: [
       {
@@ -120,7 +120,7 @@ export const TESTS = [
     description: "Атомдық үнемділік, E-фактор, PMI және RME: анықтамалар мен есептеулер.",
     related: "#/metrics",
     passPercent: 80,
-    attempts: 3,
+    attempts: 1,
     timeLimit: 25,
     questions: [
       {
@@ -207,7 +207,7 @@ export const TESTS = [
     description: "Катализдің түрлері, жасыл еріткіштер, жаңартылатын шикізат және процесс қауіпсіздігі.",
     related: "#/principles/9",
     passPercent: 80,
-    attempts: 3,
+    attempts: 1,
     timeLimit: 15,
     questions: [
       {
@@ -322,7 +322,7 @@ export const TESTS = [
     pools: ["test1", "test2", "test3"],
     count: 15,
     passPercent: 70,
-    attempts: 2,
+    attempts: 1,
     timeLimit: 30,
     questions: [],
   },

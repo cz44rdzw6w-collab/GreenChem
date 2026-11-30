@@ -478,3 +478,19 @@ details.qa p { margin: 0; color: var(--ink-2); }
   .card h2, .card h3 { break-after: avoid; }
   table, .g, .eq, tr, li { break-inside: avoid; }
 }
+
+/* Қатемен жұмыс */
+.chip.on { border-color: var(--green-600); background: var(--green-50); color: var(--green-900); font-weight: 700; }
+a.chip { text-decoration: none; display: inline-block; }
+.mk-stats { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-end; }
+.mk-stats .big { font-size: 1.8rem; line-height: 1.1; }
+.mk-opts { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.mk-num { display: grid; gap: 6px; }
+.mk-opt { border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 12px; background: #fff; font-size: 0.93rem; }
+.mk-opt.good { border-color: #9fc79f; background: #f1f9f1; }
+.mk-opt.bad { border-color: #f0b4c2; background: #fdf3f5; }
+.mk-tag { display: block; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px; }
+.mk-opt.good .mk-tag { color: var(--green-700); }
+.mk-opt.bad .mk-tag { color: #b03a57; }
+.mk-why { margin-top: 10px; }
+.mk-why b { display: block; margin-bottom: 2px; }

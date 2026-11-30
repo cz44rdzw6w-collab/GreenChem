@@ -8,6 +8,7 @@ import * as assessment from "./views/assessment.js";
 import * as lectures from "./views/lectures.js";
 import * as tests from "./views/tests.js";
 import * as industries from "./views/industries.js";
+import * as mistakes from "./views/mistakes.js";
 import { flushOutbox } from "./submit.js";
 
 const ROUTES = {
@@ -18,6 +19,7 @@ const ROUTES = {
   cases: { view: cases, title: "Case Study", key: "cases" },
   industries: { view: industries, title: "Қазақстан өндірістері", key: "cases" },
   tests: { view: tests, title: "Тесттер", key: "tests" },
+  mistakes: { view: mistakes, title: "Қатемен жұмыс", key: "mistakes" },
   assistant: { view: assistant, title: "AI көмекші", key: "assistant" },
   assessment: { view: assessment, title: "Бағалау және кері байланыс", key: "assessment" },
 };
