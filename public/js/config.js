@@ -9,11 +9,18 @@ export const CONFIG = {
   // Google Apps Script веб-қосымшасының URL-і (…/exec). Нұсқаулық: docs/teacher-guide.md
   // Бос болса, жауаптар тек студенттің браузерінде сақталады, ал студентке
   // «Поштамен жіберу» және «Файл ретінде жүктеу» батырмалары ұсынылады.
-  submitUrl: "",
+  submitUrl: "https://script.google.com/macros/s/AKfycbw_Wk5TjQ_NCJCuDM3lSB7ZnPG4U5p3cCbqQhOXkozXYl6yaOJa-0n5rItKzX1QpHXVrg/exec",
+
+  // Балама жол (Google баптауынсыз): FormSubmit.co қызметі арқылы тек поштаға жіберу.
+  // Мұнда поштаңызды немесе FormSubmit берген құпия кодты (alias) жазыңыз.
+  // Алғашқы жіберілген нәтижеден кейін поштаңызға «Activate Form» хаты келеді — оны бір рет растау керек.
+  formsubmitTo: "",
 
   // Негізгі әдебиеттің PDF файлдары тұрған ЖАБЫҚ қалтаның сілтемесі (Google Drive, LMS).
   // Кітаптар авторлық құқықпен қорғалған: оларды ашық сайтқа салмаңыз, тек студенттерге рұқсаты бар қалтаға салыңыз.
   libraryUrl: "",
 };
 
-export const submissionEnabled = () => /^https:\/\/script\.google(usercontent)?\.com\//.test(CONFIG.submitUrl);
+export const appsScriptEnabled = () => /^https:\/\/script\.google(usercontent)?\.com\//.test(CONFIG.submitUrl);
+export const formsubmitEnabled = () => /^[^\s/@]+(@[^\s@]+\.[^\s@]+)?$/.test(CONFIG.formsubmitTo || "");
+export const submissionEnabled = () => appsScriptEnabled() || formsubmitEnabled();
