@@ -8,7 +8,8 @@
  */
 
 // ===== БАПТАУЛАР =====
-const ORGANIZER_EMAIL = "teacher@example.edu"; // ← хат келетін адрес (бірнеше болса, үтірмен бөліңіз)
+const ORGANIZER_EMAIL = ""; // бос қалдырсаңыз, хат осы скрипттің иесіне (сіздің Google поштаңызға) келеді.
+                           // Басқа адрес керек болса, жазыңыз (бірнешеуін үтірмен бөліңіз).
 const SEND_EMAIL = true;                        // false — тек кестеге жазу, хат жібермеу
 const SEND_COPY_TO_STUDENT = false;             // true — студентке де көшірме жіберу (email енгізген болса)
 const SHEET_NAME = "Жауаптар";
@@ -66,7 +67,7 @@ function doPost(e) {
       data.attempt = attemptCell;
       const options = { name: "GreenChemAI", htmlBody: emailHtml_(data) };
       if (isEmail_(s.email)) options.replyTo = s.email;
-      MailApp.sendEmail(ORGANIZER_EMAIL, subject, String(data.summary || ""), options);
+      MailApp.sendEmail(organizerEmail_(), subject, String(data.summary || ""), options);
       if (SEND_COPY_TO_STUDENT && isEmail_(s.email)) {
         MailApp.sendEmail(s.email, `Сіздің нәтижеңіз: ${data.title}`, String(data.summary || ""), { name: "GreenChemAI", htmlBody: emailHtml_(data) });
       }
@@ -83,8 +84,31 @@ function doGet() {
   return json_({ ok: true, service: "GreenChemAI submissions" });
 }
 
+function organizerEmail_() {
+  return ORGANIZER_EMAIL || Session.getEffectiveUser().getEmail();
+}
+
+// Скрипт Google Sheets кестесінен ашылса — сол кесте қолданылады.
+// Бөлек жоба (script.google.com) болса — «GreenChemAI — Жауаптар» кестесі автоматты құрылады.
+function spreadsheet_() {
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) return active;
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty("SHEET_ID");
+  if (id) {
+    try {
+      return SpreadsheetApp.openById(id);
+    } catch (e) {
+      /* кесте жойылған болса, жаңасын құрамыз */
+    }
+  }
+  const ss = SpreadsheetApp.create("GreenChemAI — Жауаптар");
+  props.setProperty("SHEET_ID", ss.getId());
+  return ss;
+}
+
 function getSheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = spreadsheet_();
   let sheet = ss.getSheetByName(SHEET_NAME);
   if (!sheet) sheet = ss.insertSheet(SHEET_NAME);
   if (sheet.getLastRow() === 0) {
@@ -150,4 +174,6 @@ function testSetup() {
     },
   };
   Logger.log(doPost(fake).getContent());
+  Logger.log("Хат жіберілген адрес: " + organizerEmail_());
+  Logger.log("Жауаптар кестесі: " + spreadsheet_().getUrl());
 }
