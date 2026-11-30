@@ -494,3 +494,10 @@ a.chip { text-decoration: none; display: inline-block; }
 .mk-opt.bad .mk-tag { color: #b03a57; }
 .mk-why { margin-top: 10px; }
 .mk-why b { display: block; margin-bottom: 2px; }
+
+/* Негізгі әдебиет */
+.books .book { border-top: 1px solid var(--line); padding: 12px 0 4px; }
+.books .book:first-of-type { border-top: 0; }
+.book-head { display: flex; gap: 10px; align-items: flex-start; }
+.book-ico { font-size: 1.4rem; line-height: 1; }
+.books details summary { cursor: pointer; margin: 8px 0 4px; color: var(--green-700); font-weight: 700; }
