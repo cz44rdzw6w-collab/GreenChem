@@ -1,7 +1,7 @@
 // Тест пен кейс нәтижелерін курс ұйымдастырушысына жіберу.
 // Негізгі арна: Google Apps Script → Google Sheets кестесі + ұйымдастырушыға хат.
 // Желі болмаса, жұмыс кезекке (outbox) қойылып, кейін автоматты қайта жіберіледі.
-import { CONFIG, submissionEnabled, appsScriptEnabled } from "./config.js";
+import { CONFIG, submissionEnabled, appsScriptEnabled, formsubmitEnabled } from "./config.js";
 import { store } from "./store.js";
 import { esc, toast } from "./ui.js";
 
@@ -85,12 +85,16 @@ async function postFormsubmit(p) {
     body: JSON.stringify(fields),
   });
   const data = await res.json().catch(() => ({}));
-  if (String(data.success) !== "true") throw new Error(data.message || `Пошта қызметінің жауабы: ${res.status}`);
+  if (String(data.success) !== "true") {
+    const msg = String(data.message || "");
+    if (/activat/i.test(msg)) throw new Error("пошта әлі белсендірілмеген: ұйымдастырушы «Activate Form» хатын растағаннан кейін нәтиже автоматты қайта жіберіледі");
+    throw new Error(msg || `пошта қызметінің жауабы: ${res.status}`);
+  }
   return true;
 }
 
 async function post(payload) {
-  if (!appsScriptEnabled()) return postFormsubmit(payload);
+  if (formsubmitEnabled() || !appsScriptEnabled()) return postFormsubmit(payload);
   const body = JSON.stringify(payload);
   try {
     const res = await fetch(CONFIG.submitUrl, {
