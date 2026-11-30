@@ -11,9 +11,16 @@ export const CONFIG = {
   // «Поштамен жіберу» және «Файл ретінде жүктеу» батырмалары ұсынылады.
   submitUrl: "",
 
+  // Балама жол (Google баптауынсыз): FormSubmit.co қызметі арқылы тек поштаға жіберу.
+  // Мұнда поштаңызды немесе FormSubmit берген құпия кодты (alias) жазыңыз.
+  // Алғашқы жіберілген нәтижеден кейін поштаңызға «Activate Form» хаты келеді — оны бір рет растау керек.
+  formsubmitTo: "",
+
   // Негізгі әдебиеттің PDF файлдары тұрған ЖАБЫҚ қалтаның сілтемесі (Google Drive, LMS).
   // Кітаптар авторлық құқықпен қорғалған: оларды ашық сайтқа салмаңыз, тек студенттерге рұқсаты бар қалтаға салыңыз.
   libraryUrl: "",
 };
 
-export const submissionEnabled = () => /^https:\/\/script\.google(usercontent)?\.com\//.test(CONFIG.submitUrl);
+export const appsScriptEnabled = () => /^https:\/\/script\.google(usercontent)?\.com\//.test(CONFIG.submitUrl);
+export const formsubmitEnabled = () => /^[^\s/@]+(@[^\s@]+\.[^\s@]+)?$/.test(CONFIG.formsubmitTo || "");
+export const submissionEnabled = () => appsScriptEnabled() || formsubmitEnabled();

@@ -1,7 +1,7 @@
 // Тест пен кейс нәтижелерін курс ұйымдастырушысына жіберу.
 // Негізгі арна: Google Apps Script → Google Sheets кестесі + ұйымдастырушыға хат.
 // Желі болмаса, жұмыс кезекке (outbox) қойылып, кейін автоматты қайта жіберіледі.
-import { CONFIG, submissionEnabled } from "./config.js";
+import { CONFIG, submissionEnabled, appsScriptEnabled } from "./config.js";
 import { store } from "./store.js";
 import { esc, toast } from "./ui.js";
 
@@ -62,7 +62,35 @@ export async function submitWork(payload) {
   return store.get().submissions.find((x) => x.id === record.id) || record;
 }
 
+// FormSubmit.co: нәтижені кесте түрінде тікелей поштаға жібереді.
+async function postFormsubmit(p) {
+  const kinds = { test: "Тест", case: "Кейс", project: "Жобалық кейс", industry: "ҚР өндірісі" };
+  const fields = {
+    _subject: `GreenChemAI: ${p.title} — ${p.student.name || "студент"} (${p.percent}%)`,
+    _template: "box",
+    _captcha: "false",
+    "Студент": p.student.name,
+    "Тобы": p.student.group,
+    "Түрі": kinds[p.kind] || p.kind,
+    "Жұмыс": p.title,
+    "Нәтиже": `${p.percent}%${p.score ? ` (${p.score})` : ""}${p.passed === undefined ? "" : p.passed ? " — өтті" : " — өтпеді"}`,
+    "Тапсырылды": new Date(p.submittedAt).toLocaleString("ru-RU"),
+    "Толық есеп": p.summary,
+    "ID": p.id,
+  };
+  if (p.student.email) fields._replyto = p.student.email;
+  const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(CONFIG.formsubmitTo)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(fields),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (String(data.success) !== "true") throw new Error(data.message || `Пошта қызметінің жауабы: ${res.status}`);
+  return true;
+}
+
 async function post(payload) {
+  if (!appsScriptEnabled()) return postFormsubmit(payload);
   const body = JSON.stringify(payload);
   try {
     const res = await fetch(CONFIG.submitUrl, {
