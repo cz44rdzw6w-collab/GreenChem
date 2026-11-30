@@ -6,6 +6,7 @@ import { ensureProfile } from "../profile.js";
 import { submitWork, statusHtml, bindStatusActions } from "../submit.js";
 import { submissionEnabled, CONFIG } from "../config.js";
 import { esc, toast, ring } from "../ui.js";
+import { collectMistakes } from "./mistakes.js";
 
 let timer = null;
 export function cleanup() {
@@ -27,6 +28,9 @@ function shuffle(arr) {
 const stats = (id) => store.get().tests[id] || { attempts: [], best: 0, passed: false };
 const attemptsLeft = (t) => t.attempts - stats(t.id).attempts.length;
 const qCount = (t) => t.count || questionPool(t).length;
+const mistakesOf = (t) => collectMistakes().filter((m) => m.test.id === t.id);
+const correctAnswerText = (q) =>
+  q.type === "number" ? `${String(q.answer).replace(".", ",")} ${q.unit}` : q.type === "multi" ? q.correct.map((i) => q.options[i]).join("; ") : q.options[q.correct];
 const fmtTime = (sec) => `${Math.floor(sec / 60)}:${String(Math.max(0, sec % 60)).padStart(2, "0")}`;
 
 export function render(el, params, query) {
@@ -45,9 +49,10 @@ export function render(el, params, query) {
 function statusPill(t) {
   const s = stats(t.id);
   if (store.get().testRun[t.id]) return `<span class="pill yellow">⏱ Талпыныс жалғасуда</span>`;
-  if (s.passed) return `<span class="pill">✓ Өтті · ең жақсы нәтиже ${s.best}%</span>`;
-  if (s.attempts.length && attemptsLeft(t) <= 0) return `<span class="pill pink">Өтпеді · ${s.best}% · талпыныс қалмады</span>`;
-  if (s.attempts.length) return `<span class="pill pink">Өтпеді · ${s.best}% · ${attemptsLeft(t)} талпыныс қалды</span>`;
+  if (s.attempts.length) {
+    const n = mistakesOf(t).length;
+    return `<span class="pill ${s.passed ? "" : "pink"}">${s.passed ? "✓ Өтті" : "Өтпеді"} · ${s.best}%</span>${n ? ` <span class="pill yellow">🔍 ${n} қате талдауға</span>` : ""}`;
+  }
   return `<span class="pill gray">Тапсырылмаған</span>`;
 }
 
@@ -57,7 +62,7 @@ function renderList(el) {
       <div>
         <div class="eyebrow">Бағаланатын тапсырмалар</div>
         <h1>Тесттер</h1>
-        <p>Әр тестте уақыт шегі, өту шегі және талпыныстар саны бар. Ең жақсы нәтиже есептеледі. Тапсырылған нәтиже ${submissionEnabled() ? "курс ұйымдастырушысына автоматты жіберіледі" : "осы құрылғыда сақталады"}.</p>
+        <p>Әр тестте уақыт шегі мен өту шегі бар. <b>Әр тест бір рет қана тапсырылады</b>; одан кейін қателер «Қатемен жұмыс» бөлімінде түсіндірмесімен көрсетіледі. Тапсырылған нәтиже ${submissionEnabled() ? "курс ұйымдастырушысына автоматты жіберіледі" : "осы құрылғыда сақталады"}.</p>
       </div>
     </div>
     <div class="grid grid-2">
@@ -69,7 +74,7 @@ function renderList(el) {
             <span>❓ ${qCount(t)} сұрақ</span>
             <span>⏱ ${t.timeLimit ? `${t.timeLimit} мин` : "шектеусіз"}</span>
             <span>🎯 өту шегі ${t.passPercent}%</span>
-            <span>🔁 ${t.attempts} талпыныс</span>
+            <span>🔁 ${t.attempts === 1 ? "бір рет" : `${t.attempts} талпыныс`}</span>
           </div>
           <div style="margin-top:auto">${statusPill(t)}</div>
         </a>`).join("")}
@@ -78,10 +83,11 @@ function renderList(el) {
       <h2>Тест ережелері</h2>
       <ul class="qlist">
         <li>Тестті бастамас бұрын профиліңізді (аты-жөні, тобы) толтырыңыз.</li>
+        <li><b>Әр тест бір рет қана тапсырылады.</b> Бастамас бұрын дәрісті қайталаңыз.</li>
         <li>Таймер «Бастау» батырмасын басқанда іске қосылады. Бетті жапсаңыз да, уақыт тоқтамайды. Уақыт біткенде жауаптар автоматты тапсырылады.</li>
         <li>Бірнеше жауапты сұрақта қате таңдалған нұсқа дұрыс таңдалған нұсқаның балын азайтады.</li>
         <li>Сандық жауаптарда ±1% дәлдік қабылданады. Ондық бөлшекті үтірмен де, нүктемен де жазуға болады.</li>
-        <li>Дұрыс жауаптар мен түсіндірмелер тестті сәтті тапсырғаннан кейін немесе барлық талпыныс біткенде ашылады.</li>
+        <li>Тапсырғаннан кейін дұрыс жауаптар мен түсіндірмелер ашылады. Қате сұрақтарды <a href="#/mistakes">«Қатемен жұмыс»</a> бөлімінде талдаңыз.</li>
       </ul>
     </div>`;
 }
@@ -103,29 +109,43 @@ function renderOverview(el, t, reviewIdx) {
           <tr><th scope="row">Сұрақтар саны</th><td>${qCount(t)}</td></tr>
           <tr><th scope="row">Уақыт шегі</th><td>${t.timeLimit ? `${t.timeLimit} минут` : "шектеусіз"}</td></tr>
           <tr><th scope="row">Өту шегі</th><td>${t.passPercent}%</td></tr>
-          <tr><th scope="row">Талпыныстар</th><td>${s.attempts.length} / ${t.attempts} пайдаланылды</td></tr>
-          <tr><th scope="row">Ең жақсы нәтиже</th><td>${s.attempts.length ? `<strong class="${s.passed ? "ok" : "bad"}">${s.best}%</strong>` : "—"}</td></tr>
+          <tr><th scope="row">Тапсыру</th><td>${t.attempts === 1 ? "бір рет қана" : `${t.attempts} талпыныс`}${s.attempts.length ? " · тапсырылды" : ""}</td></tr>
+          <tr><th scope="row">Нәтиже</th><td>${s.attempts.length ? `<strong class="${s.passed ? "ok" : "bad"}">${s.best}%</strong>` : "—"}</td></tr>
         </tbody></table></div>
         <div class="btn-row" style="margin-top:14px">
           ${left > 0 && !s.passed ? `<button class="btn" id="start">▶ ${s.attempts.length ? "Қайта тапсыру" : "Тестті бастау"}</button>` : ""}
-          ${left > 0 && s.passed ? `<button class="btn secondary" id="start">↻ Нәтижені жақсарту (${left} талпыныс)</button>` : ""}
+          ${s.attempts.length ? `<a class="btn" href="#/mistakes?test=${t.id}">🔍 Қатемен жұмыс${mistakesOf(t).length ? ` (${mistakesOf(t).length})` : ""}</a>` : ""}
           ${t.related ? `<a class="btn secondary" href="${t.related}">📖 Тақырыпты қайталау</a>` : ""}
         </div>
-        ${left <= 0 ? `<p class="small muted" style="margin-top:10px">Барлық талпыныс пайдаланылды. Қосымша талпыныс қажет болса, курс ұйымдастырушысына хабарласыңыз${CONFIG.organizerEmail ? ` (${esc(CONFIG.organizerEmail)})` : ""}.</p>` : ""}
+        ${left <= 0 ? `<p class="small muted" style="margin-top:10px">Тест тапсырылды, қайта тапсыру мүмкін емес. Ерекше жағдайда, курс ұйымдастырушысына хабарласыңыз${CONFIG.organizerEmail ? ` (${esc(CONFIG.organizerEmail)})` : ""}.</p>` : ""}
       </div>
-      <div class="card">
+      ${!s.attempts.length ? `<div class="card">
+        <h2>⚠ Тапсыру алдында</h2>
+        <ul class="qlist">
+          <li>Тест <b>бір рет қана</b> тапсырылады, қайта тапсыруға болмайды.</li>
+          <li>${t.timeLimit ? `Уақыт шегі ${t.timeLimit} минут; уақыт біткенде жауаптар автоматты тапсырылады.` : "Уақыт шектелмеген."}</li>
+          <li>Нәтиже ${submissionEnabled() ? "курс ұйымдастырушысына автоматты жіберіледі" : "осы құрылғыда сақталады"}.</li>
+          <li>Тапсырғаннан кейін әр қатенің дұрыс жауабы мен түсіндірмесі «Қатемен жұмыс» бөлімінде ашылады.</li>
+        </ul>
+      </div>` : s.attempts.length === 1 ? `<div class="card">
+        <h2>🔍 Қатемен жұмыс</h2>
+        ${mistakesOf(t).length
+          ? `<p>Бұл тестте <b>${mistakesOf(t).length}</b> сұрақта қате немесе толық емес жауап бар. Әрқайсысының дұрыс жауабын және неге солай екенін қараңыз.</p><a class="btn" href="#/mistakes?test=${t.id}">Қателерді талдау →</a>`
+          : `<p class="ok">✓ Барлық жауап дұрыс — қате жоқ!</p>`}
+      </div>` : `<div class="card">
         <h2>Талпыныстар тарихы</h2>
         ${s.attempts.length ? `<ul class="activity">${s.attempts.map((a, i) => `
           <li><a href="#/tests/${t.id}?review=${i}">${i + 1}-талпыныс · ${new Date(a.at).toLocaleString("ru-RU")}</a>
           <span><strong class="${a.passed ? "ok" : "bad"}">${a.percent}%</strong> ${a.passed ? "✓" : "✗"}</span></li>`).join("")}</ul>`
           : `<p class="muted">Әзірге талпыныс жоқ.</p>`}
-      </div>
+      </div>`}
     </div>
     ${review ? reviewHtml(t, review, reveal, s.attempts.indexOf(review)) : ""}</div>`;
 
   bindStatusActions(el.querySelector("#testOverview"), () => renderOverview(el, t, reviewIdx));
   el.querySelector("#start")?.addEventListener("click", async () => {
     if (!(await ensureProfile())) return toast("Тестті бастау үшін профильді толтырыңыз");
+    if (t.attempts === 1 && !confirm(`«${t.title}» бір рет қана тапсырылады${t.timeLimit ? `, уақыты ${t.timeLimit} минут` : ""}. Бастайсыз ба?`)) return;
     const pool = questionPool(t);
     const picked = shuffle(pool).slice(0, t.count || pool.length);
     store.update((st) => {
@@ -152,7 +172,7 @@ function reviewHtml(t, a, reveal, idx) {
         </div>
       </div>
       ${statusHtml(sub)}
-      ${reveal ? "" : `<p class="hint-box small" style="margin-top:12px">💡 Дұрыс жауаптар мен түсіндірмелер тестті сәтті тапсырғанда немесе барлық талпыныс біткенде ашылады. Қате сұрақтардың тақырыбын қайталап, қайта көріңіз.</p>`}
+      ${reveal ? `<p class="small muted" style="margin:12px 0 0">Төменде барлық сұрақ көрсетілген. Тек қателерді түсіндірмесімен қарау үшін — <a href="#/mistakes?test=${t.id}">«Қатемен жұмыс»</a>.</p>` : `<p class="hint-box small" style="margin-top:12px">💡 Дұрыс жауаптар мен түсіндірмелер тестті сәтті тапсырғанда немесе барлық талпыныс біткенде ашылады. Қате сұрақтардың тақырыбын қайталап, қайта көріңіз.</p>`}
       <ol class="review-list">
         ${a.items.map((it) => {
           const q = questionById(it.id);
@@ -286,7 +306,14 @@ async function finish(el, t) {
     durationSec,
     details: items.map((x, i) => {
       const q = questionById(x.id);
-      return { n: i + 1, question: q.q, answer: answerText(q, x.value), result: x.score >= 0.99 ? "✓ дұрыс" : x.score > 0 ? `◐ ${Math.round(x.score * 100)}%` : "✗ қате" };
+      const ok = x.score >= 0.99;
+      return {
+        n: i + 1,
+        question: q.q,
+        answer: answerText(q, x.value),
+        result: ok ? "✓ дұрыс" : x.score > 0 ? `◐ ${Math.round(x.score * 100)}%` : "✗ қате",
+        ...(ok ? {} : { correct: correctAnswerText(q), explain: q.explain || "" }),
+      };
     }),
   });
   store.update((st) => {
@@ -294,5 +321,8 @@ async function finish(el, t) {
     list[list.length - 1].subId = sub.id;
   });
   toast(`${percent}% — ${passed ? "тест сәтті тапсырылды!" : "өту шегіне жетпеді"}${sub.status === "sent" ? " · ұйымдастырушыға жіберілді" : ""}`);
-  if (location.hash.startsWith(`#/tests/${t.id}`)) renderOverview(el, t, null);
+  if (location.hash.startsWith(`#/tests/${t.id}`)) {
+    renderOverview(el, t, null);
+    window.scrollTo(0, 0);
+  }
 }

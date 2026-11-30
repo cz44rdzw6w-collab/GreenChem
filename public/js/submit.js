@@ -25,7 +25,7 @@ export function summaryText(p) {
     "",
     ...(p.criteria || []).map((c) => `• ${c.name}: ${c.percent}%`),
     "",
-    ...p.details.map((d) => `${d.n}. ${d.question}\n   Жауап: ${d.answer || "—"}\n   ${d.result}`),
+    ...p.details.map((d) => `${d.n}. ${d.question}\n   Жауап: ${d.answer || "—"}\n   ${d.result}${d.correct ? `\n   Дұрыс жауап: ${d.correct}` : ""}${d.explain ? `\n   Неге: ${d.explain}` : ""}`),
   ];
   return lines.filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
 }

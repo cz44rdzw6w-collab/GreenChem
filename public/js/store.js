@@ -11,6 +11,7 @@ const blank = () => ({
   metrics: {}, // { ae|ef|pmi|rme|mm: timestamp }
   tests: {}, // { [testId]: { attempts: [{ at, percent, passed, correct, total, durationSec }], best } }
   testRun: {}, // { [testId]: ағымдағы талпыныс }
+  mistakes: {}, // { [questionId]: талданған уақыт } — «Қатемен жұмыс»
   lectures: {}, // { [lectureId]: оқылған уақыт }
   journey: {}, // { [0..5]: true } — AI әдістеме жолының кезеңдері
   industries: {}, // { [indId]: { answers:{}, checked:{}, submittedAt, viewedAt } }
