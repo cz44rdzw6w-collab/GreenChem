@@ -479,28 +479,17 @@ details.qa p { margin: 0; color: var(--ink-2); }
   table, .g, .eq, tr, li { break-inside: avoid; }
 }
 
-/* Қатемен жұмыс */
-.chip.on { border-color: var(--green-600); background: var(--green-50); color: var(--green-900); font-weight: 700; }
-a.chip { text-decoration: none; display: inline-block; }
-.mk-stats { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-end; }
-.mk-stats .big { font-size: 1.8rem; line-height: 1.1; }
-.mk-opts { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
-.mk-num { display: grid; gap: 6px; }
-.mk-opt { border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 12px; background: #fff; font-size: 0.93rem; }
-.mk-opt.good { border-color: #9fc79f; background: #f1f9f1; }
-.mk-opt.bad { border-color: #f0b4c2; background: #fdf3f5; }
-.mk-tag { display: block; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px; }
-.mk-opt.good .mk-tag { color: var(--green-700); }
-.mk-opt.bad .mk-tag { color: #b03a57; }
-.mk-why { margin-top: 10px; }
-.mk-why b { display: block; margin-bottom: 2px; }
 
-/* Негізгі әдебиет */
-.books .book { border-top: 1px solid var(--line); padding: 12px 0 4px; }
-.books .book:first-of-type { border-top: 0; }
-.book-head { display: flex; gap: 10px; align-items: flex-start; }
-.book-ico { font-size: 1.4rem; line-height: 1; }
-.books details summary { cursor: pointer; margin: 8px 0 4px; color: var(--green-700); font-weight: 700; }
+/* Әдебиет */
+.book-head { display: flex; gap: 14px; align-items: flex-start; }
+.book-cover { flex: none; width: 52px; height: 68px; border-radius: 6px; display: grid; place-items: center; font-size: 1.6rem; background: linear-gradient(145deg, var(--green-50), #fff); border: 1.5px solid var(--line); }
+.book details summary { cursor: pointer; margin: 12px 0 6px; color: var(--green-700); font-weight: 700; }
+.ref-list { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.ref-list li { line-height: 1.45; }
+.lib-link { display: flex; align-items: center; gap: 14px; margin-top: 18px; text-decoration: none; color: inherit; }
+.lib-link .book-cover { width: 44px; height: 44px; }
+.lib-link > span:nth-child(2) { flex: 1; }
+.lib-link:hover { border-color: var(--green-600); }
 
 /* Дәріс тесттері тізімі */
 .lt-list { display: grid; gap: 8px; }

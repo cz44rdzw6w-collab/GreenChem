@@ -2,8 +2,6 @@
 import { store } from "../store.js";
 import { esc, bar } from "../ui.js";
 import { COURSE_LECTURES, courseLectureById } from "../data/course-lectures.js";
-import { BOOKS } from "../data/books.js";
-import { CONFIG } from "../config.js";
 
 const courseCache = new Map();
 async function loadCourse(id) {
@@ -184,28 +182,14 @@ const TEACHER_HELP = `
     <p class="small muted">Браузер арқылы жүктелетін бір файлдың көлемі 25 МБ-тан аспауы керек. Ұзақ бейнелерді YouTube-қа жүктеп, сілтемесін қосқан дұрыс.</p>
   </details>`;
 
-const booksHtml = () => `
-  <section class="card books">
-    <div class="section-head" style="margin-bottom:6px"><h2 style="margin:0">📚 Негізгі әдебиет</h2>
-      ${/^https:\/\//.test(CONFIG.libraryUrl || "") ? `<a class="btn secondary sm" href="${esc(CONFIG.libraryUrl)}" target="_blank" rel="noopener">📂 Кітаптарды ашу ↗</a>` : ""}</div>
-    <p class="small muted" style="margin-top:0">Дәрістер осы кітаптарға сүйенеді; әр дәрістің соңында бөлім мен бет көрсетілген.${CONFIG.libraryUrl ? "" : " Кітаптардың электронды нұсқасын оқытушыдан алыңыз."}</p>
-    ${BOOKS.map((b) => `
-      <div class="book">
-        <div class="book-head"><span class="book-ico">📕</span><div><strong>${esc(b.authors)} ${esc(b.title)}</strong> <span class="pill gray">${esc(b.lang)}</span><div class="small muted">${esc(b.note)}</div></div></div>
-        <details><summary class="small">Тақырыптарға сәйкес тараулар</summary>
-          <table class="cmp"><tr><th>Тақырып</th><th>Тарау, бет</th></tr>${b.map.map(([t, c]) => `<tr><td>${esc(t)}</td><td>${esc(c)}</td></tr>`).join("")}</table>
-        </details>
-      </div>`).join("")}
-  </section>`;
-
 function lectureTestCta(l) {
   const id = `lt${l.n}`;
   const r = store.get().tests?.[id];
   const done = r?.attempts?.length;
   return `<div class="card cta no-print"><div><h2 style="margin:0">📝 ${l.n}-дәріс тесті</h2><p class="muted" style="margin:4px 0 0">${done
-    ? `Тапсырылды: <strong class="${r.passed ? "ok" : "bad"}">${r.best}%</strong>. Қателеріңізді «Қатемен жұмыс» бөлімінде талдаңыз.`
+    ? `Тапсырылды: <strong class="${r.passed ? "ok" : "bad"}">${r.best}%</strong>. Дұрыс жауаптар мен түсіндірмелер нәтиже бетінде.`
     : "8 сұрақ · 10 минут · өту шегі 70% · бір рет қана тапсырылады."}</p></div>
-    <span class="btn-row">${done ? `<a class="btn secondary" href="#/mistakes?test=${id}">🔍 Қатемен жұмыс</a>` : ""}<a class="btn" href="#/tests/${id}">${done ? "Нәтижені көру" : "Тестті бастау →"}</a></span></div>`;
+    <span class="btn-row"><a class="btn" href="#/tests/${id}">${done ? "Нәтижені көру" : "Тестті бастау →"}</a></span></div>`;
 }
 
 export function render(el, params = []) {
@@ -223,7 +207,7 @@ export function render(el, params = []) {
       </div>
     </div>
     ${courseListHtml()}
-    ${booksHtml()}
+    <a class="card lib-link" href="#/library"><span class="book-cover">📚</span><span><strong>Әдебиет</strong><span class="small muted"> — негізгі оқулықтар (Мартил-Пэрриш, Абрахам; Manahan), мақалалар мен ашық ресурстар</span></span><span>→</span></a>
     <h2 style="margin-top:26px">📎 Қосымша материалдар</h2>
     <div id="lecList"><div class="card muted">Жүктелуде…</div></div>
     ${TEACHER_HELP}`;
