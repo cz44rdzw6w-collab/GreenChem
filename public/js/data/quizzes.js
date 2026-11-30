@@ -8,6 +8,8 @@
 //   timeLimit — минут (null = шектеусіз), count — әр талпыныста таңдалатын сұрақ саны,
 //   pools — қорытынды емтихан үшін сұрақтар алынатын тесттер.
 
+import { LECTURE_TESTS } from "./lecture-tests.js";
+
 export const TESTS = [
   {
     id: "test1",
@@ -317,15 +319,16 @@ export const TESTS = [
     id: "final",
     title: "Қорытынды емтихан",
     module: "Курс соңы",
-    description: "Барлық тақырыптар бойынша кездейсоқ таңдалған 15 сұрақ. Модуль тесттерінен кейін тапсыру ұсынылады.",
+    description: "Барлық 15 тақырып бойынша кездейсоқ таңдалған 25 сұрақ. Дәріс және модуль тесттерінен кейін тапсыру ұсынылады.",
     final: true,
-    pools: ["test1", "test2", "test3"],
-    count: 15,
+    pools: ["test1", "test2", "test3", ...LECTURE_TESTS.map((t) => t.id)],
+    count: 25,
     passPercent: 70,
     attempts: 1,
-    timeLimit: 30,
+    timeLimit: 40,
     questions: [],
   },
+  ...LECTURE_TESTS,
 ];
 
 export const testById = (id) => TESTS.find((t) => t.id === id);

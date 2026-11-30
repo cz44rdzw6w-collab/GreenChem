@@ -1,5 +1,6 @@
 import { INDUSTRIES } from "./data/industries.js";
 import { PROJECTS } from "./data/projects.js";
+import { TESTS } from "./data/quizzes.js";
 // Студенттің прогресін браузерде (localStorage) сақтау.
 const KEY = "greenchemai.progress.v1";
 
@@ -74,7 +75,7 @@ const caseItems = () => [
 export const TOTALS = {
   quiz: 12,
   metrics: 4,
-  tests: 4,
+  tests: TESTS.length,
   get cases() {
     return caseItems().length;
   },
