@@ -106,7 +106,7 @@ export function render(el) {
         <div>
           <h3>Ұйымдастырушыға жіберілген жұмыстар</h3>
           <p class="small muted" style="margin:0 0 6px">${submissionEnabled() ? `Нәтижелер автоматты жіберіледі${CONFIG.organizerName ? `: ${esc(CONFIG.organizerName)}` : ""}.` : "Автоматты жіберу бапталмаған: нәтижелер осы құрылғыда сақталады."}</p>
-          ${s.submissions.length ? `<ul class="activity">${s.submissions.slice(0, 8).map((x) => `<li><span>${esc(x.title)} · ${x.percent}%</span><span>${x.status === "sent" ? "📨 жіберілді" : x.status === "pending" ? "⏳ кезекте" : "💾 сақталды"}</span></li>`).join("")}</ul>${s.submissions.some((x) => x.status === "pending") ? `<button class="btn secondary sm" id="retry">↻ Кезектегілерді қайта жіберу</button>` : ""}` : `<p class="muted small">Әзірге тапсырылған жұмыс жоқ.</p>`}
+          ${s.submissions.length ? `<ul class="activity">${s.submissions.slice(0, 8).map((x) => `<li><span>${esc(x.title)} · ${x.percent}%</span><span>${x.status === "sent" ? "📨 жіберілді" : x.status === "pending" ? "⏳ кезекте" : "💾 сақталды"}</span>${x.status === "pending" && x.error ? `<small class="muted" style="flex-basis:100%">${esc(x.error)}</small>` : ""}</li>`).join("")}</ul>${s.submissions.some((x) => x.status === "pending") ? `<button class="btn secondary sm" id="retry">↻ Кезектегілерді қайта жіберу</button>` : ""}` : `<p class="muted small">Әзірге тапсырылған жұмыс жоқ.</p>`}
         </div>
       </div>
       <div class="grid grid-3">
