@@ -93,8 +93,7 @@ async function postFormsubmit(p) {
   return true;
 }
 
-async function post(payload) {
-  if (formsubmitEnabled() || !appsScriptEnabled()) return postFormsubmit(payload);
+async function postAppsScript(payload) {
   const body = JSON.stringify(payload);
   try {
     const res = await fetch(CONFIG.submitUrl, {
@@ -107,11 +106,24 @@ async function post(payload) {
     if (!data.ok) throw new Error(data.error || "Сервер жауабы қате");
     return true;
   } catch (err) {
-    if (!(err instanceof TypeError)) throw err;
-    // CORS жауабын оқу мүмкін болмаса — «no-cors» режимінде қайта жібереміз (кесте ID бойынша қайталануды сүзеді).
+    // Резерв (FormSubmit) бапталса — қатені соған береміз.
+    if (formsubmitEnabled() || !(err instanceof TypeError)) throw err;
+    // CORS жауабын оқу мүмкін болмаса — «no-cors» режимінде жібереміз (кесте ID бойынша қайталануды сүзеді).
     await fetch(CONFIG.submitUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body });
     return true;
   }
+}
+
+/** Негізгі арна — Google Apps Script (кесте + хат); ол істемесе — FormSubmit (тек хат). */
+async function post(payload) {
+  if (appsScriptEnabled()) {
+    try {
+      return await postAppsScript(payload);
+    } catch (err) {
+      if (!formsubmitEnabled()) throw err;
+    }
+  }
+  return postFormsubmit(payload);
 }
 
 let flushing = null;
