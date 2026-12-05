@@ -152,13 +152,14 @@ async function postSupabase(p) {
     headers: {
       apikey: CONFIG.supabaseKey,
       "Content-Type": "application/json",
-      Prefer: "resolution=ignore-duplicates,return=minimal",
+      Prefer: "return=minimal",
     },
     body: JSON.stringify(row),
   });
-  if (!res.ok) {
+  // 409 — бұл ID бұрын жазылған (қайта жіберу): сәтті деп есептейміз.
+  if (!res.ok && res.status !== 409) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.message || `Supabase жауабы: ${res.status}`);
+    throw new Error(`${res.status} ${data.message || data.msg || data.error || ""}`.trim());
   }
   return true;
 }
@@ -178,7 +179,7 @@ export function flushOutbox() {
       const errors = [];
       if (supabaseEnabled() && !done.supabase) {
         try { await postSupabase(sub.payload); done.supabase = true; }
-        catch (err) { errors.push(`дерекқор: ${err.message || err}`); }
+        catch (err) { errors.push(`дерекқор: ${err instanceof TypeError ? "байланыс жоқ немесе сұрау бұғатталды" : err.message || err}`); }
       }
       if (mailEnabled() && !done.mail) {
         try { await post(sub.payload); done.mail = true; }
