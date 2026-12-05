@@ -12,7 +12,7 @@ export const CONFIG = {
   submitUrl: "https://script.google.com/macros/s/AKfycbw_Wk5TjQ_NCJCuDM3lSB7ZnPG4U5p3cCbqQhOXkozXYl6yaOJa-0n5rItKzX1QpHXVrg/exec",
 
   // Балама жол (Google баптауынсыз): FormSubmit.co қызметі арқылы тек поштаға жіберу.
-  // Толтырылса, нәтижелер осы жолмен жіберіледі (submitUrl қолданылмайды).
+  // submitUrl бапталса, бұл — резерв: Google скрипті жауап бермесе, нәтиже осы жолмен жіберіледі.
   // Мұнда поштаңызды немесе FormSubmit берген құпия кодты (alias) жазыңыз.
   // Алғашқы жіберілген нәтижеден кейін поштаңызға «Activate Form» хаты келеді — оны бір рет растау керек.
   formsubmitTo: "asylzatshaizatova@gmail.com",
