@@ -1,7 +1,7 @@
 // Тест пен кейс нәтижелерін курс ұйымдастырушысына жіберу.
 // Негізгі арна: Google Apps Script → Google Sheets кестесі + ұйымдастырушыға хат.
 // Желі болмаса, жұмыс кезекке (outbox) қойылып, кейін автоматты қайта жіберіледі.
-import { CONFIG, submissionEnabled, appsScriptEnabled, formsubmitEnabled } from "./config.js";
+import { CONFIG, submissionEnabled, appsScriptEnabled, formsubmitEnabled, mailEnabled, supabaseEnabled } from "./config.js";
 import { store } from "./store.js";
 import { esc, toast } from "./ui.js";
 
@@ -126,26 +126,71 @@ async function post(payload) {
   return postFormsubmit(payload);
 }
 
+/** Supabase: нәтижені дерекқордың кестесіне жазу. Бір ID екі рет жазылмайды (қайта жіберуде қайталанбайды). */
+async function postSupabase(p) {
+  const n = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : null);
+  const row = {
+    id: p.id,
+    submitted_at: p.submittedAt,
+    course: p.course || null,
+    student_name: p.student?.name || null,
+    student_group: p.student?.group || null,
+    student_email: p.student?.email || null,
+    kind: p.kind || null,
+    item_id: p.itemId || null,
+    title: p.title || null,
+    percent: n(p.percent),
+    score: p.score != null ? String(p.score) : null,
+    passed: typeof p.passed === "boolean" ? p.passed : null,
+    attempt: p.attempt || null,
+    duration_sec: n(p.durationSec),
+    summary: p.summary || null,
+    payload: p,
+  };
+  const res = await fetch(`${CONFIG.supabaseUrl}/rest/v1/${encodeURIComponent(CONFIG.supabaseTable || "submissions")}`, {
+    method: "POST",
+    headers: {
+      apikey: CONFIG.supabaseKey,
+      "Content-Type": "application/json",
+      Prefer: "resolution=ignore-duplicates,return=minimal",
+    },
+    body: JSON.stringify(row),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.message || `Supabase жауабы: ${res.status}`);
+  }
+  return true;
+}
+
 let flushing = null;
-/** Кезектегі жұмыстарды жіберу. */
+/**
+ * Кезектегі жұмыстарды жіберу. Әр арна (Supabase, пошта) бөлек белгіленеді:
+ * біреуі сәтсіз болса, келесі жолы тек сол арна қайта жіберіледі.
+ */
 export function flushOutbox() {
   if (!submissionEnabled()) return Promise.resolve();
   if (flushing) return flushing;
   flushing = (async () => {
     const pending = store.get().submissions.filter((x) => x.status === "pending");
     for (const sub of pending) {
-      try {
-        await post(sub.payload);
-        store.update((st) => {
-          const x = st.submissions.find((y) => y.id === sub.id);
-          if (x) { x.status = "sent"; x.sentAt = Date.now(); x.error = ""; }
-        });
-      } catch (err) {
-        store.update((st) => {
-          const x = st.submissions.find((y) => y.id === sub.id);
-          if (x) x.error = String(err.message || err);
-        });
+      const done = { ...(sub.channels || {}) };
+      const errors = [];
+      if (supabaseEnabled() && !done.supabase) {
+        try { await postSupabase(sub.payload); done.supabase = true; }
+        catch (err) { errors.push(`дерекқор: ${err.message || err}`); }
       }
+      if (mailEnabled() && !done.mail) {
+        try { await post(sub.payload); done.mail = true; }
+        catch (err) { errors.push(`пошта: ${err.message || err}`); }
+      }
+      store.update((st) => {
+        const x = st.submissions.find((y) => y.id === sub.id);
+        if (!x) return;
+        x.channels = done;
+        if (errors.length) x.error = errors.join("; ");
+        else { x.status = "sent"; x.sentAt = Date.now(); x.error = ""; }
+      });
     }
   })().finally(() => (flushing = null));
   return flushing;
